@@ -1,0 +1,79 @@
+import nltk
+import random
+import string
+from nltk.stem import WordNetLemmatizer
+from nltk.corpus import stopwords
+from sklearn.feature_extraction.text import CountVectorizer
+from sklearn.metrics.pairwise import cosine_similarity
+
+nltk.download("punkt")
+nltk.download("wordnet")
+nltk.download("stopwords")
+
+lemmatizer = WordNetLemmatizer()
+stop_words = set(stopwords.words('english'))
+
+intents = {
+    "greeting": {
+        "patterns": ["Hi", "Hello", "Hey", "Good morning", "Good evening"],
+        "responses": ["Hello!", "Hi there!", "Greetings!", "Hey! How can I help you?"]
+    },
+    "goodbye": {
+        "patterns": ["Bye", "See you", "Goodbye", "Catch you later"],
+        "responses": ["Goodbye!", "See you soon!", "Bye! Have a nice day!"]
+    },
+    "thanks": {
+        "patterns": ["Thanks", "Thank you", "I appreciate it"],
+        "responses": ["You're welcome!", "Anytime!", "Glad I could help."]
+    },
+    "age": {
+        "patterns": ["How old are you?", "What is your age?"],
+        "responses": ["I'm a chatbot, I don't age!", "Time doesn’t apply to me."]
+    },
+    "name": {
+        "patterns": ["What is your name?", "Who are you?"],
+        "responses": ["I'm a chatbot created with Python!", "You can call me Chatpy!"]
+    }
+}
+
+def preprocess(sentence):
+    tokens = nltk.word_tokenize(sentence.lower())
+    tokens = [lemmatizer.lemmatize(word) for word in tokens if word not in stop_words and word not in string.punctuation]
+    return tokens
+
+def get_intent(user_input):
+    input_tokens = preprocess(user_input)
+    input_text = " ".join(input_tokens)
+
+    all_patterns = []
+    tags = []
+
+    for intent, data in intents.items():
+        for pattern in data["patterns"]:
+            pattern_tokens = preprocess(pattern)
+            all_patterns.append(" ".join(pattern_tokens))
+            tags.append(intent)
+
+    vectorizer = CountVectorizer().fit_transform(all_patterns + [input_text])
+    vectors = vectorizer.toarray()
+    sim_scores = cosine_similarity([vectors[-1]], vectors[:-1])
+    
+    best_match = sim_scores.argmax()
+    matched_tag = tags[best_match]
+    return matched_tag
+
+def chatbot_response(user_input):
+    try:
+        intent = get_intent(user_input)
+        return random.choice(intents[intent]["responses"])
+    except:
+        return "Sorry, I didn't understand that."
+
+print("Chatbot is running! (type 'quit' to exit)")
+while True:
+    user_input = input("You: ")
+    if user_input.lower() == "quit":
+        print("Chatbot: Bye! Have a great day.")
+        break
+    response = chatbot_response(user_input)
+    print("Chatbot:", response)

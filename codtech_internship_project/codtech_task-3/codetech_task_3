@@ -1,0 +1,55 @@
+import spacy
+from spacy.matcher import PhraseMatcher
+import random
+
+nlp = spacy.load("en_core_web_sm")
+
+intents = {
+    "greeting": {
+        "patterns": ["hello", "hi", "hey", "good morning", "good evening"],
+        "responses": ["Hello!", "Hi there!", "Greetings!", "Hey!"]
+    },
+    "goodbye": {
+        "patterns": ["bye", "goodbye", "see you", "later", "farewell"],
+        "responses": ["Goodbye!", "See you later!", "Farewell!"]
+    },
+    "thanks": {
+        "patterns": ["thanks", "thank you", "appreciate it"],
+        "responses": ["You're welcome!", "No problem!", "Glad to help!"]
+    },
+    "name": {
+        "patterns": ["your name", "who are you", "what is your name"],
+        "responses": ["I'm a simple chatbot built with spaCy.", "You can call me SpaBot!"]
+    },
+    "age": {
+        "patterns": ["your age", "how old are you"],
+        "responses": ["I'm timeless!", "I'm just code, I don't age."]
+    }
+}
+
+matcher = PhraseMatcher(nlp.vocab, attr="LOWER")  # Match lowercase
+
+for intent, data in intents.items():
+    patterns = [nlp.make_doc(text) for text in data["patterns"]]
+    matcher.add(intent, [*patterns])
+
+def chatbot_response(user_input):
+    doc = nlp(user_input)
+    matches = matcher(doc)
+
+    if matches:
+        match_id, start, end = matches[0]
+        intent = nlp.vocab.strings[match_id]
+        return random.choice(intents[intent]["responses"])
+    else:
+        return "I'm not sure how to respond to that."
+
+
+print("SpaCyBot is running! (type 'quit' to stop)")
+while True:
+    user_input = input("You: ")
+    if user_input.lower() in ["quit", "exit"]:
+        print("SpaCyBot: Goodbye!")
+        break
+    response = chatbot_response(user_input)
+    print("SpaCyBot:", response)
